@@ -37,7 +37,6 @@ def create_memory(
     description: str,
     event_date: str,
     category: str = "",
-    tags: list[str] | None = None,
     media_ids: list[str] | None = None,
     source_message_id: str = "",
 ) -> str:
@@ -48,7 +47,6 @@ def create_memory(
             description=description,
             event_date=event_date,
             category=category,
-            tags=tags or [],
             media_ids=media_ids or [],
             source_message_id=source_message_id or None,
             original_user_text=description,
@@ -99,7 +97,6 @@ def update_memory(
     description: str | None = None,
     event_date: str | None = None,
     category: str | None = None,
-    tags: list[str] | None = None,
     media_ids: list[str] | None = None,
 ) -> str:
     """Update fields on an existing memory. Only provided fields are changed."""
@@ -112,8 +109,6 @@ def update_memory(
         fields["event_date"] = event_date
     if category is not None:
         fields["category"] = category
-    if tags is not None:
-        fields["tags"] = tags
     if media_ids is not None:
         fields["media_ids"] = media_ids
     try:

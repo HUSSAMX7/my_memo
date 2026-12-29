@@ -14,7 +14,6 @@ CREATE TABLE IF NOT EXISTS memories (
     description TEXT NOT NULL DEFAULT '',
     event_date TEXT NOT NULL,
     category TEXT NOT NULL DEFAULT '',
-    tags TEXT NOT NULL DEFAULT '[]',
     original_user_text TEXT NOT NULL DEFAULT '',
     source_message_id TEXT,
     is_demo INTEGER NOT NULL DEFAULT 0,
@@ -79,6 +78,12 @@ def connect(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+def _drop_legacy_columns(conn: sqlite3.Connection) -> None:
+    rows = conn.execute("PRAGMA table_info(memories)").fetchall()
+    if any(row[1] == "tags" for row in rows):
+        conn.execute("ALTER TABLE memories DROP COLUMN tags")
+
+
 def init_db(settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     settings.media_dir.mkdir(parents=True, exist_ok=True)
@@ -87,6 +92,7 @@ def init_db(settings: Settings | None = None) -> None:
     conn = connect(settings.db_path)
     try:
         conn.executescript(SCHEMA)
+        _drop_legacy_columns(conn)
         conn.commit()
     finally:
         conn.close()

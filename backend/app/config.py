@@ -45,6 +45,7 @@ class Settings:
     hermes_test_double: bool
     openai_api_key: str
     openai_model: str
+    openai_transcribe_model: str
     prompt_path: Path
 
     @property
@@ -73,5 +74,7 @@ def get_settings() -> Settings:
         hermes_test_double=os.environ.get("HERMES_TEST_DOUBLE", "").strip() in {"1", "true", "yes"},
         openai_api_key=os.environ.get("OPENAI_API_KEY", "").strip(),
         openai_model=os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini",
+        openai_transcribe_model=os.environ.get("OPENAI_TRANSCRIBE_MODEL", "gpt-transcribe").strip()
+        or "gpt-transcribe",
         prompt_path=ROOT_DIR / "prompts" / "athar-memory-assistant.v1.md",
     )

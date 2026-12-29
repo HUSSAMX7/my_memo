@@ -29,6 +29,8 @@ copy .env.example .env
 
 Put your OpenAI key in `.env` as `OPENAI_API_KEY`. The key stays on the server. Restart the API after changing `.env`.
 
+Voice input in the Assistant uses OpenAI **`gpt-transcribe`** (`OPENAI_TRANSCRIBE_MODEL`, default `gpt-transcribe`). About **$0.0045 per minute** of audio.
+
 ## Run
 
 Terminal 1 — API (loopback only):

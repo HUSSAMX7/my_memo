@@ -11,7 +11,6 @@ type Props = {
     description: string;
     event_date: string;
     category: string;
-    tags: string;
   }) => Promise<void>;
   onDelete: (memory: Memory) => Promise<void>;
 };
@@ -65,10 +64,6 @@ export default function Inspector({ memory, onClose, onEditSave, onDelete }: Pro
             <div>
               <dt>Category</dt>
               <dd dir="auto">{memory.category || "—"}</dd>
-            </div>
-            <div>
-              <dt>Tags</dt>
-              <dd dir="auto">{memory.tags.length ? memory.tags.join(", ") : "—"}</dd>
             </div>
           </dl>
           {memory.media.length > 1 ? (

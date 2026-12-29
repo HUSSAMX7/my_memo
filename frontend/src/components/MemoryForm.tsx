@@ -14,7 +14,6 @@ export default function MemoryForm({ initial, submitLabel, onSubmit, onCancel }:
     description: initial?.description ?? "",
     event_date: initial?.event_date ?? "",
     category: initial?.category ?? "",
-    tags: initial?.tags.join(", ") ?? "",
   });
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -67,15 +66,6 @@ export default function MemoryForm({ initial, submitLabel, onSubmit, onCancel }:
           dir="auto"
           value={draft.category}
           onChange={(event) => setDraft({ ...draft, category: event.target.value })}
-        />
-      </label>
-      <label>
-        Tags
-        <input
-          dir="auto"
-          value={draft.tags}
-          onChange={(event) => setDraft({ ...draft, tags: event.target.value })}
-          placeholder="comma separated"
         />
       </label>
       {error ? <p className="form-error">{error}</p> : null}

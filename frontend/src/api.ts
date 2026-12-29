@@ -8,12 +8,17 @@ import type {
 } from "./types";
 
 async function parseError(response: Response): Promise<string> {
+  if (response.status === 405) {
+    return "Method not allowed. Restart the ATHAR API on port 8000, then try again.";
+  }
   try {
     const data = (await response.json()) as { detail?: string };
     if (data.detail) return data.detail;
   } catch {
     /* ignore */
   }
+  const text = (await response.text().catch(() => "")).trim();
+  if (text && text.length < 200) return text;
   return `Request failed (${response.status})`;
 }
 
@@ -65,7 +70,6 @@ export function createMemory(payload: {
   description: string;
   event_date: string;
   category: string;
-  tags: string[];
   media_ids?: string[];
 }): Promise<Memory> {
   return request("/api/memories", {
@@ -82,7 +86,6 @@ export function updateMemory(
     description: string;
     event_date: string;
     category: string;
-    tags: string[];
     media_ids: string[];
   }>,
 ): Promise<Memory> {
@@ -97,6 +100,12 @@ export function deleteMemory(id: string): Promise<{ status: string }> {
   return request(`/api/memories/${id}`, { method: "DELETE" });
 }
 
+export async function transcribeAudio(file: File): Promise<{ text: string; model: string }> {
+  const body = new FormData();
+  body.append("file", file);
+  return request("/api/transcribe", { method: "POST", body });
+}
+
 export async function uploadMedia(file: File): Promise<MediaItem> {
   const body = new FormData();
   body.append("file", file);
@@ -108,6 +117,17 @@ export function getConversation(): Promise<{
   messages: ChatMessage[];
 }> {
   return request("/api/conversation");
+}
+
+export function resetConversation(): Promise<{
+  conversation: { id: string };
+  messages: ChatMessage[];
+}> {
+  return request("/api/conversation", { method: "DELETE" });
+}
+
+export function resetArchive(): Promise<{ removed: number }> {
+  return request("/api/archive", { method: "DELETE" });
 }
 
 export function getCategories(): Promise<{ categories: string[] }> {

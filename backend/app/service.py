@@ -29,32 +29,6 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def _tags_to_json(tags: list[str] | str | None) -> str:
-    if tags is None:
-        values: list[str] = []
-    elif isinstance(tags, str):
-        values = [part.strip() for part in tags.split(",") if part.strip()]
-    else:
-        values = [str(tag).strip() for tag in tags if str(tag).strip()]
-    unique: list[str] = []
-    for tag in values:
-        if tag not in unique:
-            unique.append(tag)
-    return json.dumps(unique, ensure_ascii=False)
-
-
-def _tags_from_json(raw: str | None) -> list[str]:
-    if not raw:
-        return []
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
-        return []
-    if not isinstance(data, list):
-        return []
-    return [str(item) for item in data]
-
-
 def _json_list(raw: str | None) -> list[str]:
     if not raw:
         return []
@@ -103,7 +77,6 @@ def serialize_memory(conn: sqlite3.Connection, row: sqlite3.Row) -> dict[str, An
         "month": month,
         "day": day,
         "category": row["category"],
-        "tags": _tags_from_json(row["tags"]),
         "original_user_text": row["original_user_text"],
         "source_message_id": row["source_message_id"],
         "is_demo": bool(row["is_demo"]),
@@ -240,7 +213,6 @@ def create_memory(
     description: str = "",
     event_date: str = "",
     category: str = "",
-    tags: list[str] | str | None = None,
     media_ids: list[str] | None = None,
     source_message_id: str | None = None,
     original_user_text: str = "",
@@ -270,9 +242,9 @@ def create_memory(
         conn.execute(
             """
             INSERT INTO memories(
-                id, title, description, event_date, category, tags,
+                id, title, description, event_date, category,
                 original_user_text, source_message_id, is_demo, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 memory_id,
@@ -280,7 +252,6 @@ def create_memory(
                 (description or "").strip(),
                 event_date,
                 (category or "").strip(),
-                _tags_to_json(tags),
                 original_user_text or "",
                 source_message_id,
                 1 if is_demo else 0,
@@ -305,7 +276,7 @@ def update_memory(
     settings: Settings | None = None,
 ) -> dict[str, Any]:
     settings = settings or get_settings()
-    allowed = {"title", "description", "event_date", "category", "tags", "media_ids"}
+    allowed = {"title", "description", "event_date", "category", "media_ids"}
     unknown = set(fields) - allowed
     if unknown:
         raise ServiceError(f"Unsupported fields: {', '.join(sorted(unknown))}")
@@ -315,7 +286,6 @@ def update_memory(
         description = current["description"]
         event_date = current["event_date"]
         category = current["category"]
-        tags = current["tags"]
         if "title" in fields:
             title = str(fields["title"] or "").strip()
             if not title:
@@ -329,15 +299,13 @@ def update_memory(
                 raise ServiceError(str(exc)) from exc
         if "category" in fields:
             category = str(fields["category"] or "").strip()
-        if "tags" in fields:
-            tags = _tags_to_json(fields["tags"])
         conn.execute(
             """
             UPDATE memories
-            SET title = ?, description = ?, event_date = ?, category = ?, tags = ?, updated_at = ?
+            SET title = ?, description = ?, event_date = ?, category = ?, updated_at = ?
             WHERE id = ?
             """,
-            (title, description, event_date, category, tags, utc_now(), memory_id),
+            (title, description, event_date, category, utc_now(), memory_id),
         )
         if "media_ids" in fields:
             linked = _require_media_ids(conn, fields["media_ids"] or [])
@@ -362,6 +330,32 @@ def delete_memory(memory_id: str, settings: Settings | None = None) -> None:
         delete_media_files(settings, media_id, storage_path)
 
 
+def clear_unlinked_media(settings: Settings | None = None) -> int:
+    settings = settings or get_settings()
+    with db_session(settings) as conn:
+        rows = conn.execute(
+            "SELECT id, storage_path FROM media WHERE memory_id IS NULL"
+        ).fetchall()
+        stored = [(row["id"], row["storage_path"]) for row in rows]
+        for media_id, _storage_path in stored:
+            conn.execute("DELETE FROM media WHERE id = ?", (media_id,))
+    for media_id, storage_path in stored:
+        delete_media_files(settings, media_id, storage_path)
+    return len(stored)
+
+
+def clear_archive(settings: Settings | None = None) -> dict[str, Any]:
+    settings = settings or get_settings()
+    with db_session(settings) as conn:
+        ids = [row["id"] for row in conn.execute("SELECT id FROM memories").fetchall()]
+    for memory_id in ids:
+        delete_memory(memory_id, settings)
+    leftover = clear_unlinked_media(settings)
+    with db_session(settings) as conn:
+        set_meta(conn, "demo_removed", "1")
+    return {"removed": len(ids), "media_removed": leftover}
+
+
 def search_memories(
     query: str = "",
     year: int | None = None,
@@ -378,9 +372,9 @@ def search_memories(
     if text:
         like = f"%{text}%"
         clauses.append(
-            "(title LIKE ? OR description LIKE ? OR category LIKE ? OR tags LIKE ? OR original_user_text LIKE ?)"
+            "(title LIKE ? OR description LIKE ? OR category LIKE ? OR original_user_text LIKE ?)"
         )
-        params.extend([like, like, like, like, like])
+        params.extend([like, like, like, like])
     if year is not None:
         clauses.append("substr(event_date, 1, 4) = ?")
         params.append(f"{int(year):04d}")

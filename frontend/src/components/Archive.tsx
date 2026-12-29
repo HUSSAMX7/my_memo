@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { formatDate, getCategories, getMemories, getYears } from "../api";
+import { formatDate, getCategories, getMemories, getYears, resetArchive } from "../api";
 import type { Memory } from "../types";
 
 type Props = {
   refreshKey: number;
   onOpenMemory: (memory: Memory) => void;
+  onReset: () => void;
 };
 
-export default function Archive({ refreshKey, onOpenMemory }: Props) {
+export default function Archive({ refreshKey, onOpenMemory, onReset }: Props) {
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
@@ -38,6 +39,23 @@ export default function Archive({ refreshKey, onOpenMemory }: Props) {
         <div>
           <p className="eyebrow">Archive</p>
           <h1>All memories</h1>
+        </div>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={async () => {
+              if (!window.confirm("Reset the archive? All memories will be deleted.")) return;
+              try {
+                await resetArchive();
+                onReset();
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not reset archive");
+              }
+            }}
+          >
+            Reset archive
+          </button>
         </div>
       </header>
       <div className="archive-filters">

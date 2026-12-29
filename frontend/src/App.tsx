@@ -41,14 +41,13 @@ export default function App() {
 
   async function saveEdit(
     memory: Memory,
-    draft: { title: string; description: string; event_date: string; category: string; tags: string },
+    draft: { title: string; description: string; event_date: string; category: string },
   ) {
     const updated = await updateMemory(memory.id, {
       title: draft.title,
       description: draft.description,
       event_date: draft.event_date,
       category: draft.category,
-      tags: draft.tags.split(",").map((item) => item.trim()).filter(Boolean),
     });
     setInspectorMemory(updated);
     refresh();
@@ -59,6 +58,8 @@ export default function App() {
     setInspectorMemory(null);
     refresh();
   }
+
+  const isAssistant = location.pathname === "/assistant";
 
   return (
     <div className="app-shell">
@@ -71,9 +72,9 @@ export default function App() {
         ☰
       </button>
       <Sidebar status={status} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <main className="content">
+      <main className={`content${isAssistant ? " content--chat" : ""}`}>
         {statusError ? <p className="banner error">{statusError}</p> : null}
-        {status?.demo.present ? (
+        {status?.demo.present && !isAssistant ? (
           <div className="demo-banner">
             <span>Demo memories are loaded so you can explore the map. They are labeled and removable.</span>
             <button
@@ -121,6 +122,7 @@ export default function App() {
                 status={status}
                 refreshKey={refreshKey}
                 onSaved={refresh}
+                onReset={refresh}
                 onEditMemory={(memory) => {
                   setInspectorMemory(memory);
                 }}
@@ -129,7 +131,16 @@ export default function App() {
           />
           <Route
             path="/archive"
-            element={<Archive refreshKey={refreshKey} onOpenMemory={openMemory} />}
+            element={
+              <Archive
+                refreshKey={refreshKey}
+                onOpenMemory={openMemory}
+                onReset={() => {
+                  setInspectorMemory(null);
+                  refresh();
+                }}
+              />
+            }
           />
           <Route
             path="/memories/:id"

@@ -19,7 +19,6 @@ export type Memory = {
   month: number;
   day: number;
   category: string;
-  tags: string[];
   original_user_text: string;
   source_message_id: string | null;
   is_demo: boolean;
@@ -90,5 +89,4 @@ export type MemoryDraft = {
   description: string;
   event_date: string;
   category: string;
-  tags: string;
 };

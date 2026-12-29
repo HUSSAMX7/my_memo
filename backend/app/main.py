@@ -7,7 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from .chat import assistant_status, get_or_create_conversation, list_messages, stream_chat_turn
+from .chat import (
+    assistant_status,
+    get_or_create_conversation,
+    list_messages,
+    reset_conversation,
+    stream_chat_turn,
+)
 from .config import ROOT_DIR, get_settings
 from .dates import DateError, parse_month
 from .db import init_db
@@ -15,8 +21,10 @@ from .hermes import hermes_status
 from .media import MediaError
 from .schemas import ChatRequest, MemoryCreate, MemoryUpdate
 from .seed import maybe_seed_on_startup, remove_demo, seed_demo
+from .transcribe import TranscribeError, transcribe_audio
 from .service import (
     ServiceError,
+    clear_archive,
     create_memory,
     delete_memory,
     demo_status,
@@ -47,7 +55,7 @@ app.add_middleware(
 
 
 def _http_error(exc: Exception) -> HTTPException:
-    if isinstance(exc, (ServiceError, DateError, MediaError, ValueError)):
+    if isinstance(exc, (ServiceError, DateError, MediaError, TranscribeError, ValueError)):
         message = str(exc)
         status = 404 if "not found" in message.lower() else 400
         return HTTPException(status_code=status, detail=message)
@@ -136,7 +144,6 @@ def post_memory(payload: MemoryCreate) -> dict[str, Any]:
             description=payload.description,
             event_date=payload.event_date,
             category=payload.category,
-            tags=payload.tags,
             media_ids=payload.media_ids,
             original_user_text=payload.original_user_text or payload.description,
         )
@@ -158,6 +165,15 @@ def remove_memory(memory_id: str) -> dict[str, str]:
     try:
         delete_memory(memory_id)
         return {"status": "deleted", "id": memory_id}
+    except Exception as exc:
+        raise _http_error(exc) from exc
+
+
+@app.post("/api/transcribe")
+async def post_transcribe(file: UploadFile = File(...)) -> dict[str, Any]:
+    data = await file.read()
+    try:
+        return await transcribe_audio(data, file.filename or "recording.webm")
     except Exception as exc:
         raise _http_error(exc) from exc
 
@@ -205,6 +221,16 @@ def current_conversation() -> dict[str, Any]:
     return {"conversation": conversation, "messages": list_messages(conversation["id"])}
 
 
+@app.delete("/api/conversation")
+def delete_conversation() -> dict[str, Any]:
+    return reset_conversation()
+
+
+@app.delete("/api/archive")
+def delete_archive() -> dict[str, Any]:
+    return clear_archive()
+
+
 @app.post("/api/chat")
 async def chat(payload: ChatRequest) -> StreamingResponse:
     generator = stream_chat_turn(
@@ -231,6 +257,8 @@ if FRONTEND_DIST.is_dir():
 
     @app.get("/{full_path:path}")
     def spa_fallback(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
         candidate = FRONTEND_DIST / full_path
         if full_path and candidate.is_file():
             return FileResponse(candidate)

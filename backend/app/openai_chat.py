@@ -16,7 +16,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "create_memory",
-            "description": "Save a memory in the ATHAR journal. Call this only when the user clearly wants to save.",
+            "description": "Save a new memory in the ATHAR journal. Use this for a new memory. Do not use it to edit an existing memory.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -24,7 +24,6 @@ TOOLS = [
                     "description": {"type": "string"},
                     "event_date": {"type": "string", "description": "Local date YYYY-MM-DD"},
                     "category": {"type": "string"},
-                    "tags": {"type": "array", "items": {"type": "string"}},
                     "media_ids": {"type": "array", "items": {"type": "string"}},
                 },
                 "required": ["title", "description", "event_date"],
@@ -65,7 +64,7 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "update_memory",
-            "description": "Update fields on an existing memory. Only change what the user asked to change.",
+            "description": "Update fields on an existing memory. Use this only when the user asks to edit a saved memory. Only change what the user asked to change.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -74,7 +73,6 @@ TOOLS = [
                     "description": {"type": "string"},
                     "event_date": {"type": "string"},
                     "category": {"type": "string"},
-                    "tags": {"type": "array", "items": {"type": "string"}},
                     "media_ids": {"type": "array", "items": {"type": "string"}},
                 },
                 "required": ["id"],
@@ -153,6 +151,7 @@ def run_tool(
     *,
     source_message_id: str,
     attachment_ids: list[str],
+    user_text: str = "",
     settings: Settings,
 ) -> dict[str, Any]:
     try:
@@ -165,10 +164,9 @@ def run_tool(
                 description=str(arguments.get("description") or ""),
                 event_date=str(arguments.get("event_date") or ""),
                 category=str(arguments.get("category") or ""),
-                tags=arguments.get("tags") or [],
                 media_ids=media_ids,
                 source_message_id=source_message_id,
-                original_user_text=str(arguments.get("description") or ""),
+                original_user_text=user_text.strip(),
                 settings=settings,
             )
             return {"ok": True, "id": memory["id"], "memory": memory}
@@ -190,7 +188,7 @@ def run_tool(
             memory_id = str(arguments.get("id") or "")
             fields = {
                 key: arguments[key]
-                for key in ("title", "description", "event_date", "category", "tags", "media_ids")
+                for key in ("title", "description", "event_date", "category", "media_ids")
                 if key in arguments
             }
             memory = update_memory(memory_id, fields, settings)
@@ -205,6 +203,7 @@ async def run_openai_chat(
     *,
     source_message_id: str,
     attachment_ids: list[str],
+    user_text: str = "",
     settings: Settings | None = None,
 ) -> str:
     settings = settings or get_settings()
@@ -247,6 +246,7 @@ async def run_openai_chat(
                     _parse_args(function.get("arguments")),
                     source_message_id=source_message_id,
                     attachment_ids=attachment_ids,
+                    user_text=user_text,
                     settings=settings,
                 )
                 history.append(

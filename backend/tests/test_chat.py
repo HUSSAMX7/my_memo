@@ -1,5 +1,12 @@
-from app.chat import build_user_content
-from app.service import save_media
+from app.chat import (
+    _insert_message,
+    build_user_content,
+    get_or_create_conversation,
+    list_messages,
+    reset_conversation,
+    working_history,
+)
+from app.service import create_memory, save_media
 from tests.conftest import make_jpeg
 
 
@@ -11,6 +18,60 @@ def test_user_content_includes_attached_image(app_env):
     assert "certificate" in content[0]["text"]
     assert content[1]["type"] == "image_url"
     assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+
+
+def test_working_history_keeps_open_request_and_clears_after_save(app_env):
+    conversation = get_or_create_conversation(settings=app_env)
+    first = _insert_message(
+        conversation["id"],
+        "user",
+        "I passed PMP today.",
+        settings=app_env,
+    )
+    _insert_message(
+        conversation["id"],
+        "assistant",
+        "What date should I use?",
+        settings=app_env,
+    )
+    open_history = working_history(conversation["id"], app_env)
+    assert any(
+        item["role"] == "user" and item["content"] == "I passed PMP today."
+        for item in open_history
+    )
+
+    memory = create_memory(
+        title="Passed PMP",
+        description="I passed PMP today.",
+        event_date="2026-12-29",
+        source_message_id=first["id"],
+        settings=app_env,
+    )
+    _insert_message(
+        conversation["id"],
+        "assistant",
+        "Saved Passed PMP.",
+        memory_ids=[memory["id"]],
+        settings=app_env,
+    )
+    _insert_message(
+        conversation["id"],
+        "user",
+        "I also had dinner with my family.",
+        settings=app_env,
+    )
+    closed_history = working_history(conversation["id"], app_env)
+    texts = [item["content"] for item in closed_history if isinstance(item["content"], str)]
+    assert "I also had dinner with my family." in texts
+    assert "I passed PMP today." not in texts
+    assert "Saved Passed PMP." not in texts
+
+
+def test_reset_conversation_clears_messages(app_env):
+    conversation = get_or_create_conversation(settings=app_env)
+    _insert_message(conversation["id"], "user", "Hello", settings=app_env)
+    reset_conversation(app_env)
+    assert list_messages(conversation["id"], app_env) == []
 
 
 def test_unavailable_hermes_does_not_fake_save(client, monkeypatch):
@@ -59,7 +120,6 @@ def test_manual_crud_endpoints(client):
             "description": "Dinner at home",
             "event_date": "2026-12-25",
             "category": "Family",
-            "tags": ["family"],
         },
     )
     assert created.status_code == 200

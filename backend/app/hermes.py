@@ -89,17 +89,33 @@ def build_trusted_context(
     settings: Settings,
     source_message_id: str,
     attachment_ids: list[str],
+    last_saved: dict | None = None,
+    request_open: bool = False,
 ) -> str:
     today = today_in_timezone(settings.timezone)
     attachments = ", ".join(attachment_ids) if attachment_ids else "(none)"
+    if last_saved:
+        last_saved_line = (
+            f"{last_saved['id']} | {last_saved['title']} | {last_saved['event_date']}"
+        )
+    else:
+        last_saved_line = "(none)"
+    request_line = "open" if request_open else "new"
     return (
         "ATHAR trusted request context. Use only these values; do not invent IDs.\n"
         f"- timezone: {settings.timezone}\n"
         f"- today: {today}\n"
         f"- source_message_id: {source_message_id}\n"
         f"- attachment_ids: {attachments}\n"
+        f"- current_request: {request_line}\n"
+        f"- last_saved_memory: {last_saved_line}\n"
         "When saving, pass source_message_id and only these attachment_ids as media_ids.\n"
-        "If attachments are present, the user message includes those images. Look at them and use them with the user's text."
+        "If attachments are present, the user message includes those images. Look at them and use them with the user's text.\n"
+        "If current_request is open, remember the current request and keep helping with it.\n"
+        "If current_request is new, the previous request is finished. Do not reuse its details unless the user repeats them.\n"
+        "If the user describes a new memory, call create_memory. Do not update last_saved_memory unless the user asks to edit it.\n"
+        "If the user talks about an older saved memory, search for that memory.\n"
+        "Memory descriptions: casual and personal like the user's speech; short; no formal certificate wording unless they asked."
     )
 
 
@@ -217,7 +233,6 @@ def run_test_double(
             description=text,
             event_date=today,
             category="Everyday",
-            tags=["test-double"],
             media_ids=attachment_ids,
             source_message_id=source_message_id,
             original_user_text=text,

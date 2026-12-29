@@ -16,7 +16,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "A quiet start to the year, with the water still and the air cool.",
         "event_date": "2026-01-12",
         "category": "Everyday",
-        "tags": ["morning", "walk"],
         "color": (46, 74, 92),
     },
     {
@@ -24,7 +23,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "A short note that arrived unexpectedly and stayed on the desk.",
         "event_date": "2026-02-14",
         "category": "People",
-        "tags": ["friendship"],
         "color": (92, 58, 64),
     },
     {
@@ -32,7 +30,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "The plants were heavy with water and the path smelled like earth.",
         "event_date": "2026-03-21",
         "category": "Everyday",
-        "tags": ["garden"],
         "color": (48, 78, 58),
     },
     {
@@ -40,7 +37,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "A quiet afternoon at my favorite cafe, with a book and no hurry.",
         "event_date": "2026-04-18",
         "category": "Everyday",
-        "tags": ["cafe"],
         "color": (86, 64, 42),
     },
     {
@@ -48,7 +44,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "Lunch outside with the family, simple food and a long conversation.",
         "event_date": "2026-05-02",
         "category": "Family",
-        "tags": ["family", "picnic"],
         "color": (78, 86, 48),
     },
     {
@@ -56,7 +51,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "An evening concert outdoors. The last song stayed with me.",
         "event_date": "2026-05-24",
         "category": "Outing",
-        "tags": ["music"],
         "color": (52, 48, 86),
     },
     {
@@ -64,7 +58,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "A slow afternoon by the lake, watching the light change.",
         "event_date": "2026-08-09",
         "category": "Outing",
-        "tags": ["lake"],
         "color": (38, 72, 88),
     },
     {
@@ -72,7 +65,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "Breakfast at home before the day became busy.",
         "event_date": "2026-08-30",
         "category": "Family",
-        "tags": ["birthday"],
         "color": (96, 72, 48),
     },
     {
@@ -80,7 +72,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "An afternoon among paintings, walking slowly from room to room.",
         "event_date": "2026-09-16",
         "category": "Outing",
-        "tags": ["museum"],
         "color": (64, 58, 52),
     },
     {
@@ -88,7 +79,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "The same corner table, rain on the window, and time to think.",
         "event_date": "2026-10-04",
         "category": "Everyday",
-        "tags": ["cafe"],
         "color": (72, 56, 44),
     },
     {
@@ -96,7 +86,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "A clear trail, tired legs, and a view worth the climb.",
         "event_date": "2026-10-19",
         "category": "Outing",
-        "tags": ["hike"],
         "color": (54, 70, 52),
     },
     {
@@ -104,7 +93,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "A work trip that felt lighter than usual, with time by the water.",
         "event_date": "2026-11-28",
         "category": "Work",
-        "tags": ["team", "offsite"],
         "color": (42, 62, 78),
     },
     {
@@ -112,7 +100,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "I gave my first presentation to the team and finished the last slide.",
         "event_date": "2026-12-08",
         "category": "Work",
-        "tags": ["presentation"],
         "color": (40, 52, 68),
     },
     {
@@ -120,7 +107,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "I passed my PMP exam today. I'm proud of it.",
         "event_date": "2026-12-13",
         "category": "Achievement",
-        "tags": ["pmp", "exam"],
         "color": (88, 74, 46),
         "original_user_text": "I passed my PMP exam today. I'm proud of it.",
     },
@@ -129,7 +115,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "I called home after the result and told them I had passed.",
         "event_date": "2026-12-13",
         "category": "Family",
-        "tags": ["family", "pmp"],
         "color": (70, 62, 50),
     },
     {
@@ -137,7 +122,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "The trainer recognized the work from the last few months.",
         "event_date": "2026-12-16",
         "category": "Work",
-        "tags": ["recognition"],
         "color": (58, 50, 46),
     },
     {
@@ -145,7 +129,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "Dinner at home with the family around one table.",
         "event_date": "2026-12-25",
         "category": "Family",
-        "tags": ["family", "dinner"],
         "color": (78, 52, 40),
     },
     {
@@ -153,7 +136,6 @@ DEMO_MEMORIES: list[dict[str, Any]] = [
         "description": "The printed certificate arrived, and I kept it with the exam notes.",
         "event_date": "2026-12-05",
         "category": "Achievement",
-        "tags": ["certificate"],
         "color": (82, 76, 58),
     },
 ]
@@ -196,7 +178,6 @@ def seed_demo(settings: Settings | None = None, force: bool = False) -> dict[str
             description=item["description"],
             event_date=item["event_date"],
             category=item["category"],
-            tags=item["tags"],
             media_ids=[media["id"]],
             original_user_text=item.get("original_user_text", item["description"]),
             is_demo=True,
