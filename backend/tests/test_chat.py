@@ -1,4 +1,16 @@
+from app.chat import build_user_content
+from app.service import save_media
 from tests.conftest import make_jpeg
+
+
+def test_user_content_includes_attached_image(app_env):
+    media = save_media(make_jpeg(), "note.jpg", settings=app_env)
+    content = build_user_content("This is my certificate photo.", [media["id"]], app_env)
+    assert isinstance(content, list)
+    assert content[0]["type"] == "text"
+    assert "certificate" in content[0]["text"]
+    assert content[1]["type"] == "image_url"
+    assert content[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
 def test_unavailable_hermes_does_not_fake_save(client, monkeypatch):

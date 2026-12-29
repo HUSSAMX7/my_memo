@@ -220,6 +220,7 @@ async def run_openai_chat(
                     "messages": history,
                     "tools": TOOLS,
                     "tool_choice": "auto",
+                    "reasoning_effort": "none",
                 },
             )
             if response.status_code >= 400:

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   createMemory,
@@ -121,6 +121,12 @@ export default function Assistant({ status, refreshKey, onSaved, onEditMemory }:
     await send();
   }
 
+  function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    if (!pending) void send();
+  }
+
   async function onPickFile(file: File | undefined) {
     if (!file) return;
     try {
@@ -240,6 +246,7 @@ export default function Assistant({ status, refreshKey, onSaved, onEditMemory }:
             rows={1}
             value={text}
             onChange={(event) => setText(event.target.value)}
+            onKeyDown={onComposerKey}
             placeholder="Tell me what happened…"
             disabled={pending}
           />

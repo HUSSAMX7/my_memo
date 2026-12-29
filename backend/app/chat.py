@@ -170,13 +170,22 @@ def _update_message(
         return serialize_message(updated)
 
 
-def recent_history(conversation_id: str, limit: int = 16, settings: Settings | None = None) -> list[dict[str, str]]:
+def recent_history(conversation_id: str, limit: int = 16, settings: Settings | None = None) -> list[dict[str, Any]]:
+    settings = settings or get_settings()
     messages = list_messages(conversation_id, settings)
-    history: list[dict[str, str]] = []
+    history: list[dict[str, Any]] = []
     for message in messages[-limit:]:
         if message["role"] not in {"user", "assistant"}:
             continue
         if message["status"] != "complete":
+            continue
+        if message["role"] == "user" and message["attachment_ids"]:
+            history.append(
+                {
+                    "role": "user",
+                    "content": build_user_content(message["text"], message["attachment_ids"], settings),
+                }
+            )
             continue
         history.append({"role": message["role"], "content": message["text"]})
     return history

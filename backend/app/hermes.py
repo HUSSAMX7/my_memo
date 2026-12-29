@@ -98,7 +98,8 @@ def build_trusted_context(
         f"- today: {today}\n"
         f"- source_message_id: {source_message_id}\n"
         f"- attachment_ids: {attachments}\n"
-        "When saving, pass source_message_id and only these attachment_ids as media_ids."
+        "When saving, pass source_message_id and only these attachment_ids as media_ids.\n"
+        "If attachments are present, the user message includes those images. Look at them and use them with the user's text."
     )
 
 
