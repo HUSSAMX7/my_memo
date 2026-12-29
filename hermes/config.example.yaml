@@ -1,0 +1,26 @@
+# Copy the relevant parts into the dedicated ATHAR Hermes profile.
+# Typical location: %USERPROFILE%\AppData\Local\hermes\profiles\athar\config.yaml
+# Do not paste real API keys into this file.
+
+mcp_servers:
+  athar-memory:
+    command: "D:\\python\\my_memo\\.venv\\Scripts\\python.exe"
+    args:
+      - "D:\\python\\my_memo\\backend\\mcp_server.py"
+    env:
+      DATA_DIR: "D:\\python\\my_memo\\data"
+      ATHAR_DB_PATH: "D:\\python\\my_memo\\data\\athar.db"
+      ATHAR_MEDIA_DIR: "D:\\python\\my_memo\\data\\media"
+      APP_TIMEZONE: "Asia/Riyadh"
+    tools:
+      include:
+        - create_memory
+        - search_memories
+        - get_memory
+        - update_memory
+
+# Keep this profile limited to the memory MCP tools.
+# Disable unrelated built-in toolsets for the api_server platform, for example:
+# hermes -p athar tools disable terminal
+# hermes -p athar tools disable file
+# hermes -p athar tools disable web
